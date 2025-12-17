@@ -15,7 +15,7 @@ let started = false;
 let totalTestStartTime = null;
 let isTestFinished = false;
 
-// Track typing stats more accurately
+// Track typing stats from the BEGINNING of the test
 let correctCharsTotal = 0;
 let incorrectCharsTotal = 0;
 let currentPageCorrect = 0;
@@ -80,7 +80,7 @@ function reset() {
     timeLeft = timerSet;
     isTestFinished = false;
     
-    // Reset tracking variables
+    // Reset ALL tracking variables - start fresh
     correctCharsTotal = 0;
     incorrectCharsTotal = 0;
     currentPageCorrect = 0;
@@ -275,7 +275,7 @@ function handleInput() {
         span.classList.remove('correct', 'wrong');
     });
     
-    // Update character highlighting and trigger animations
+    // Update character highlighting and track correctness
     charSpans.forEach((charSpan, i) => {
         const typedChar = input[i];
         
@@ -329,7 +329,7 @@ function handleInput() {
 function updateMetrics() {
     if (!totalTestStartTime) return;
     
-    // Calculate total correct and incorrect characters (cumulative + current page)
+    // Calculate TOTAL characters typed from BEGINNING of test
     const totalCorrect = correctCharsTotal + currentPageCorrect;
     const totalIncorrect = incorrectCharsTotal + currentPageIncorrect;
     const totalChars = totalCorrect + totalIncorrect;
@@ -365,7 +365,7 @@ function updateMetrics() {
     // Update WPM display
     wpmSpan.textContent = wpm;
     
-    // Calculate accuracy
+    // Calculate accuracy FROM THE BEGINNING of test
     let accuracy = 0;
     if (totalChars > 0) {
         accuracy = Math.min(100, Math.round((totalCorrect / totalChars) * 100));
@@ -373,9 +373,6 @@ function updateMetrics() {
     
     // Update accuracy display
     accSpan.textContent = accuracy + '%';
-    
-    // Debug logging
-    console.log(`WPM: ${wpm}, Accuracy: ${accuracy}%, Time elapsed: ${elapsedTime}s, Correct: ${totalCorrect}, Total: ${totalChars}`);
 }
 
 function checkSliceCompletion(input) {
@@ -386,9 +383,13 @@ function checkSliceCompletion(input) {
     
     // Check if user has typed all characters on current page
     if (input.length >= totalChars) {
-        // Update cumulative counts with current page stats
+        // Add current page stats to TOTAL cumulative stats
         correctCharsTotal += currentPageCorrect;
         incorrectCharsTotal += currentPageIncorrect;
+        
+        // Reset current page stats for next page
+        currentPageCorrect = 0;
+        currentPageIncorrect = 0;
         
         // Move to next page
         pageStart += displayWords.length;
@@ -402,15 +403,13 @@ function checkSliceCompletion(input) {
         if (pageStart < fullWords.length) {
             // Move to next slice
             inputBox.value = '';
-            currentPageCorrect = 0;
-            currentPageIncorrect = 0;
             lastAnimatedCharIndex = -1;
             updateDisplaySlice();
             
             // Trigger animation for page transition
             triggerContainerAnimation('#9a6cff');
             
-            // Update metrics for new page
+            // Update metrics (accuracy should continue from total)
             updateMetrics();
         } else if (mode === 'words') {
             // Word mode: all words completed
@@ -424,8 +423,6 @@ function finishTest() {
     if (isTestFinished) return;
     isTestFinished = true;
     
-    console.log("Finishing test...");
-    
     // Stop any running timer
     if (timerInterval) {
         clearInterval(timerInterval);
@@ -435,7 +432,7 @@ function finishTest() {
     // Disable input
     inputBox.disabled = true;
     
-    // Calculate final stats
+    // Calculate FINAL total from the BEGINNING of test
     const totalCorrect = correctCharsTotal + currentPageCorrect;
     const totalIncorrect = incorrectCharsTotal + currentPageIncorrect;
     const totalChars = totalCorrect + totalIncorrect;
@@ -454,10 +451,8 @@ function finishTest() {
     const wordsTyped = totalCorrect / 5;
     const wpm = finalMinutes > 0 ? Math.round(wordsTyped / finalMinutes) : 0;
     
-    // Calculate final accuracy
+    // Calculate final accuracy FROM THE BEGINNING
     const accuracy = totalChars > 0 ? Math.min(100, Math.round((totalCorrect / totalChars) * 100)) : 0;
-    
-    console.log(`Final stats - WPM: ${wpm}, Accuracy: ${accuracy}%, Correct: ${totalCorrect}, Total: ${totalChars}`);
     
     // Update the stats display
     wpmSpan.textContent = wpm;
@@ -483,13 +478,19 @@ function finishTest() {
            ${wpm} WPM<br>
            ${accuracy}% Accuracy
            </div><br>
-           ⚔️ Great job! ⚔️` 
+           <div style="font-size: 1rem; color: #dbe4f3;">
+           Total Characters: ${totalChars} (✓${totalCorrect} ✗${totalIncorrect})
+           </div>
+           <br>⚔️ Great job! ⚔️` 
         : `✅ Words finished! ✅<br><br>
            <div style="font-size: 2rem; color: #4cff88; font-weight: bold;">
            ${wpm} WPM<br>
            ${accuracy}% Accuracy
            </div><br>
-           ⚔️ Great job! ⚔️`;
+           <div style="font-size: 1rem; color: #dbe4f3;">
+           Total Characters: ${totalChars} (✓${totalCorrect} ✗${totalIncorrect})
+           </div>
+           <br>⚔️ Great job! ⚔️`;
     quoteDiv.appendChild(completionMessage);
     
     // Final celebration animation sequence
