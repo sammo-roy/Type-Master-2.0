@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Type Master</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <h1>Type Master ⚔️</h1>
+
+    <div id="container">
+        <div id="modeButtons">
+            <button onclick="setMode('words')">Word Mode</button>
+            <button onclick="setMode('time')">Timer Mode</button>
+            <button id="focusButton" onclick="toggleFocus()">Focus Mode</button>
+            <button id="restartBtn" onclick="reset()">Restart</button>
+        </div>
+
+        <div id="wordButtons" style="display:none; margin-top:8px;">
+            <button onclick="setWordCount(10)">10 Words</button>
+            <button onclick="setWordCount(25)">25 Words</button>
+            <button onclick="setWordCount(50)">50 Words</button>
+            <button onclick="setWordCount(100)">100 Words</button>
+        </div>
+
+        <div id="timeButtons" style="display:none; margin-top:8px;">
+            <button onclick="setTimerOption(15)">15s</button>
+            <button onclick="setTimerOption(30)">30s</button>
+            <button onclick="setTimerOption(60)">60s</button>
+        </div>
+
+        <div id="quote"></div>
+        <input id="inputBox" placeholder="Click here and start typing to begin the test." />
+
+        <div id="stats">
+            WPM: <span id="wpm">0</span> | Accuracy: <span id="accuracy">0%</span> | Time: <span id="timer">0</span>
+        </div>
+
+        <div id="message">Click inside the box and type to start. Tip: choose Word Mode or Timer Mode.</div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

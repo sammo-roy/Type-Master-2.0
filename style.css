@@ -1,0 +1,306 @@
+/* Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Roboto Mono', monospace;
+    background: linear-gradient(135deg, #0a0f1f, #1b2945);
+    height: 100vh;
+    color: #dbe4f3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 40px;
+    transition: background 0.5s;
+    overflow-x: hidden;
+}
+
+body.focus-mode {
+    background: #000;
+}
+
+/* Typography */
+h1 {
+    font-size: 3rem;
+    background: linear-gradient(90deg, #47caff, #9a6cff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+/* Container */
+#container {
+    width: 80%;
+    max-width: 900px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(10px);
+    margin-top: 20px;
+    transition: background 0.5s, box-shadow 0.5s;
+}
+
+#container.focus-mode {
+    background: rgba(0, 0, 0, 0.9);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+/* Buttons */
+#modeButtons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-bottom: 15px;
+}
+
+#modeButtons button,
+#timeButtons button,
+#wordButtons button,
+#focusButton,
+#restartBtn {
+    background: #10182c;
+    border: 2px solid #47caff;
+    color: #47caff;
+    padding: 10px 20px;
+    margin: 5px;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    font-family: 'Roboto Mono', monospace;
+}
+
+#modeButtons button:hover,
+#timeButtons button:hover,
+#wordButtons button:hover,
+#focusButton:hover,
+#restartBtn:hover {
+    background: #47caff;
+    color: #0a0f1f;
+    transform: translateY(-2px);
+}
+
+/* Mode Selection Buttons */
+#wordButtons,
+#timeButtons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-top: 8px;
+}
+
+/* Quote Display - SIMPLIFIED approach */
+#quote {
+    font-size: 1.6rem;
+    line-height: 2.5rem;
+    margin: 30px 0;
+    min-height: 120px;
+    padding: 15px;
+    background: rgba(16, 24, 44, 0.5);
+    border-radius: 10px;
+    border: 1px solid #3a4b71;
+    text-align: left;
+    direction: ltr;
+    overflow-wrap: break-word;
+    word-break: keep-all; /* Prevents breaking within words */
+    white-space: normal; /* Allows wrapping */
+}
+
+/* Individual character styling */
+#quote span {
+    display: inline;
+    transition: color 0.2s ease;
+}
+
+#quote span.correct {
+    color: #4cff88;
+}
+
+#quote span.wrong {
+    color: #ff5e5e;
+}
+
+/* Input Box */
+#inputBox {
+    width: 100%;
+    padding: 14px;
+    font-size: 1.3rem;
+    border-radius: 10px;
+    border: 2px solid #3a4b71;
+    background: #10182c;
+    color: #dbe4f3;
+    margin: 20px 0;
+    font-family: 'Roboto Mono', monospace;
+    transition: border-color 0.3s ease;
+    text-align: left;
+}
+
+#inputBox:focus {
+    outline: none;
+    border-color: #47caff;
+}
+
+#inputBox:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Stats Display */
+#stats {
+    margin-top: 20px;
+    font-size: 1.4rem;
+    text-align: center;
+    padding: 15px;
+    background: rgba(16, 24, 44, 0.5);
+    border-radius: 10px;
+    border: 1px solid #3a4b71;
+}
+
+#stats span {
+    font-weight: bold;
+    color: #47caff;
+}
+
+/* Message */
+#message {
+    font-size: 1.2rem;
+    color: #8fa2b7;
+    margin-top: 20px;
+    text-align: left;
+    padding: 10px;
+    background: rgba(16, 24, 44, 0.3);
+    border-radius: 8px;
+}
+
+/* ========== ANIMATIONS ========== */
+/* Custom property for flash color */
+:root {
+    --flash-color: #00ff99;
+}
+
+/* Container flash animation */
+.green-flash {
+    animation: greenFlash 0.3s ease;
+}
+
+@keyframes greenFlash {
+    0% {
+        box-shadow: 0 0 20px var(--flash-color, #00ff99);
+    }
+    100% {
+        box-shadow: 0 0 0px transparent;
+    }
+}
+
+/* Character-specific flash animations */
+.char-flash-correct {
+    animation: charFlashCorrect 0.3s ease;
+}
+
+.char-flash-wrong {
+    animation: charFlashWrong 0.3s ease;
+}
+
+@keyframes charFlashCorrect {
+    0% {
+        text-shadow: 0 0 8px #00ff99;
+        transform: scale(1.1);
+    }
+    100% {
+        text-shadow: none;
+        transform: scale(1);
+    }
+}
+
+@keyframes charFlashWrong {
+    0% {
+        text-shadow: 0 0 8px #ff5e5e;
+        transform: scale(1.1);
+    }
+    100% {
+        text-shadow: none;
+        transform: scale(1);
+    }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 2.2rem;
+    }
+    
+    #container {
+        width: 95%;
+        padding: 20px;
+    }
+    
+    #quote {
+        font-size: 1.3rem;
+        line-height: 2rem;
+        min-height: 100px;
+        padding: 12px;
+    }
+    
+    #inputBox {
+        font-size: 1.1rem;
+        padding: 12px;
+    }
+    
+    #stats {
+        font-size: 1.2rem;
+        padding: 12px;
+    }
+    
+    #modeButtons button,
+    #timeButtons button,
+    #wordButtons button,
+    #focusButton,
+    #restartBtn {
+        padding: 8px 15px;
+        font-size: 0.9rem;
+        margin: 3px;
+    }
+    
+    #modeButtons,
+    #wordButtons,
+    #timeButtons {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    h1 {
+        font-size: 1.8rem;
+    }
+    
+    #container {
+        padding: 15px;
+    }
+    
+    #quote {
+        font-size: 1.1rem;
+        line-height: 1.8rem;
+        margin: 15px 0;
+        padding: 10px;
+    }
+    
+    #inputBox {
+        font-size: 1rem;
+        padding: 10px;
+    }
+    
+    #stats {
+        font-size: 1rem;
+        padding: 10px;
+    }
+    
+    #message {
+        font-size: 1rem;
+    }
+}
