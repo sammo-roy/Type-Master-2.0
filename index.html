@@ -11,34 +11,128 @@
     <h1>Type Master ⚔️</h1>
 
     <div id="container">
-        <div id="modeButtons">
-            <button onclick="setMode('words')">Word Mode</button>
-            <button onclick="setMode('time')">Timer Mode</button>
-            <button id="focusButton" onclick="toggleFocus()">Focus Mode</button>
-            <button id="restartBtn" onclick="reset()">Restart</button>
+        <!-- Combined Header with Mode Buttons and Timer -->
+        <div class="header-section">
+            <div id="modeButtons">
+                <button onclick="setMode('words')">Word Mode</button>
+                <button onclick="setMode('time')">Timer Mode</button>
+                <button id="focusButton" onclick="toggleFocus()">Focus Mode</button>
+                <button id="restartBtn" onclick="reset()">Restart</button>
+            </div>
+            
+            <div class="header-timer">
+                <div class="header-timer-circle">
+                    <div class="timer-value" id="headerTimerValue">00:00</div>
+                    <div class="timer-label">TIME</div>
+                </div>
+            </div>
         </div>
 
-        <div id="wordButtons" style="display:none; margin-top:8px;">
+        <div id="wordButtons" class="option-panel">
             <button onclick="setWordCount(10)">10 Words</button>
             <button onclick="setWordCount(25)">25 Words</button>
             <button onclick="setWordCount(50)">50 Words</button>
             <button onclick="setWordCount(100)">100 Words</button>
         </div>
 
-        <div id="timeButtons" style="display:none; margin-top:8px;">
+        <div id="timeButtons" class="option-panel">
             <button onclick="setTimerOption(15)">15s</button>
             <button onclick="setTimerOption(30)">30s</button>
             <button onclick="setTimerOption(60)">60s</button>
+            <button onclick="setTimerOption(120)">120s</button>
+        </div>
+        
+        <!-- Typing Area -->
+        <div class="typing-area">
+            <div id="quote"></div>
+            <!-- Hidden input for capturing keyboard events -->
+            <input id="hiddenInput" type="text" style="position: absolute; opacity: 0; height: 0; width: 0; pointer-events: none;" />
         </div>
 
-        <div id="quote"></div>
-        <input id="inputBox" placeholder="Click here and start typing to begin the test." />
+        <div id="message">Click on the text and start typing to begin the test. Tip: choose Word Mode or Timer Mode.</div>
+    </div>
 
-        <div id="stats">
-            WPM: <span id="wpm">0</span> | Accuracy: <span id="accuracy">0%</span> | Time: <span id="timer">0</span>
+    <!-- Results Overlay -->
+    <div id="resultsOverlay">
+        <div id="resultsContainer">
+            <div id="resultsHeader">
+                <h2>Test Complete ⚔️</h2>
+                <div class="test-type" id="resultsTestType">Time: 15s | English</div>
+            </div>
+            
+            <div class="results-grid">
+                <!-- WPM Card -->
+                <div class="result-card">
+                    <div class="result-label">WPM</div>
+                    <div class="result-value" id="resultsWpm">0</div>
+                    <div class="result-label">words per minute</div>
+                </div>
+                
+                <!-- Accuracy Card -->
+                <div class="result-card">
+                    <div class="result-label">Accuracy</div>
+                    <div class="result-value" id="resultsAccuracy">0%</div>
+                    <div class="result-label">% of characters correct</div>
+                </div>
+                
+                <!-- Consistency Card (Now in the middle) -->
+                <div class="result-card">
+                    <div class="result-label">Consistency</div>
+                    <div class="result-value" id="resultsConsistency">0%</div>
+                    <div class="result-label">WPM consistency</div>
+                </div>
+                
+                <!-- Raw WPM Card -->
+                <div class="result-card">
+                    <div class="result-label">Raw</div>
+                    <div class="result-value" id="resultsRaw">0</div>
+                    <div class="result-label">raw WPM</div>
+                </div>
+            </div>
+            
+            <div class="characters-breakdown">
+                <h3>Characters</h3>
+                <div class="char-stats">
+                    <div class="char-stat">
+                        <div class="value" id="charCorrect">0</div>
+                        <div class="label">Correct</div>
+                    </div>
+                    <div class="char-stat">
+                        <div class="value" id="charIncorrect">0</div>
+                        <div class="label">Incorrect</div>
+                    </div>
+                    <div class="char-stat">
+                        <div class="value" id="charExtra">0</div>
+                        <div class="label">Extra</div>
+                    </div>
+                    <div class="char-stat">
+                        <div class="value" id="charMissed">0</div>
+                        <div class="label">Missed</div>
+                    </div>
+                    <div class="char-stat">
+                        <div class="value" id="charTotal">0</div>
+                        <div class="label">Total</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="time-buttons-section">
+                <h3>Test Type</h3>
+                <div class="time-buttons-grid">
+                    <button class="time-btn" onclick="setTimerOptionFromResults(15)">15s</button>
+                    <button class="time-btn" onclick="setTimerOptionFromResults(30)">30s</button>
+                    <button class="time-btn" onclick="setTimerOptionFromResults(60)">60s</button>
+                    <button class="time-btn" onclick="setTimerOptionFromResults(120)">120s</button>
+                    <button class="time-btn" onclick="setModeFromResults('words')">Words</button>
+                </div>
+            </div>
+            
+            <div id="resultsFooter">
+                <button onclick="restartTest()">New Test</button>
+                <div class="session-time" id="sessionTime"></div>
+                <button onclick="closeResults()">Close</button>
+            </div>
         </div>
-
-        <div id="message">Click inside the box and type to start. Tip: choose Word Mode or Timer Mode.</div>
     </div>
 
     <script src="script.js"></script>

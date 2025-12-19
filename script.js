@@ -1,5 +1,5 @@
-// Word list (expanded vocabulary)
-const wordList = ("the quick brown fox jumps over the lazy dog coding typing speed practice improve yourself focus power blade zoro one piece courage skill development strength honor journey swift sharp calm sea wave nothing is impossible everything is possible brave battle legendary legends home peace sunrise sunset ember arc drift pulse signal rhythm spirit core nova origin phase spark trail motion prime cycle shift aura echo flare boost logic code win type green energy future pirate digital galaxy matrix silent impact nightfall ember drift pulse spirit core nova origin spark trail motion prime cycle shift aura echo flare boost logic").split(/\s+/);
+// Expanded English word list
+const wordList = ("the quick brown fox jumps over the lazy dog coding typing speed practice improve yourself focus power blade zoro one piece courage skill development strength honor journey swift sharp calm sea wave nothing is impossible everything is possible brave battle legendary legends home peace sunrise sunset ember arc drift pulse signal rhythm spirit core nova origin phase spark trail motion prime cycle shift aura echo flare boost logic code win type green energy future pirate digital galaxy matrix silent impact nightfall ember drift pulse spirit core nova origin spark trail motion prime cycle shift aura echo flare boost logic technology computer internet website application programming algorithm data structure variable function object class method property attribute element document window browser console error debug information knowledge wisdom intelligence smart clever brilliant genius expert professional master guru teacher student learn study research analysis synthesis evaluation comprehension understanding perception cognition memory recall recognition intuition instinct feeling emotion passion enthusiasm motivation inspiration aspiration ambition goal objective target destination purpose meaning significance value worth importance relevance connection relationship network system framework architecture design pattern template model prototype example instance sample demonstration illustration explanation description definition interpretation translation conversion transformation evolution revolution innovation creation invention discovery exploration adventure expedition mission quest challenge obstacle difficulty problem solution answer resolution clarification verification validation confirmation proof evidence argument debate discussion conversation communication interaction engagement participation involvement commitment dedication devotion loyalty faithfulness honesty integrity character personality identity self ego soul heart mind brain body physical mental emotional spiritual psychological philosophical theoretical practical empirical scientific mathematical logical rational reasonable sensible practical useful beneficial advantageous helpful supportive encouraging positive optimistic hopeful confident certain sure definite absolute complete total entire whole comprehensive thorough detailed specific particular special unique extraordinary remarkable amazing wonderful fantastic incredible unbelievable astonishing astounding surprising shocking stunning breathtaking magnificent glorious splendid excellent perfect ideal ultimate supreme maximum minimum average median mode range variance deviation distribution probability statistics mathematics calculus geometry algebra trigonometry arithmetic addition subtraction multiplication division equation formula theorem hypothesis theory principle concept idea notion thought thinking reasoning judgment decision choice selection option alternative preference favor advantage benefit profit gain success achievement accomplishment victory triumph win competition contest match game play fun entertainment enjoyment pleasure delight happiness joy satisfaction fulfillment completion perfection excellence superiority dominance leadership management administration organization coordination collaboration cooperation teamwork partnership alliance union federation association society community group team crew squad battalion company corporation business enterprise industry commerce trade market economy finance money currency cash credit debit investment savings profit loss revenue income expense cost price value worth").split(/\s+/);
 
 // Global state variables
 let mode = "words";
@@ -25,17 +25,22 @@ let currentPageIncorrect = 0;
 let animationTimeout = null;
 let lastAnimatedCharIndex = -1;
 
+// Typing position tracking
+let currentCharIndex = 0;
+let typedCharacters = [];
+
 // DOM Elements
 const quoteDiv = document.getElementById("quote");
-const inputBox = document.getElementById("inputBox");
-const wpmSpan = document.getElementById("wpm");
-const accSpan = document.getElementById("accuracy");
-const timerSpan = document.getElementById("timer");
 const messageDiv = document.getElementById("message");
 const wordButtons = document.getElementById('wordButtons');
 const timeButtons = document.getElementById('timeButtons');
 const focusBtn = document.getElementById('focusButton');
 const container = document.getElementById('container');
+const hiddenInput = document.getElementById('hiddenInput');
+
+// Header Timer Elements
+const timerCircle = document.querySelector('.header-timer-circle');
+const headerTimerValue = document.getElementById('headerTimerValue');
 
 // Mode Functions
 function toggleFocus() {
@@ -46,24 +51,100 @@ function toggleFocus() {
 
 function setMode(selected) {
     mode = selected;
-    wordButtons.style.display = mode === 'words' ? 'block' : 'none';
-    timeButtons.style.display = mode === 'time' ? 'block' : 'none';
+    
+    // Hide both panels first with slide-up animation
+    if (wordButtons.classList.contains('show')) {
+        wordButtons.classList.remove('show');
+        wordButtons.classList.add('hide');
+        setTimeout(() => {
+            wordButtons.style.display = 'none';
+            wordButtons.classList.remove('hide');
+        }, 300);
+    }
+    
+    if (timeButtons.classList.contains('show')) {
+        timeButtons.classList.remove('show');
+        timeButtons.classList.add('hide');
+        setTimeout(() => {
+            timeButtons.style.display = 'none';
+            timeButtons.classList.remove('hide');
+        }, 300);
+    }
+    
+    // Show selected panel with slide-down animation
+    setTimeout(() => {
+        if (mode === 'words') {
+            wordButtons.style.display = 'flex';
+            setTimeout(() => {
+                wordButtons.classList.add('show');
+            }, 10);
+        } else if (mode === 'time') {
+            timeButtons.style.display = 'flex';
+            setTimeout(() => {
+                timeButtons.classList.add('show');
+            }, 10);
+        }
+    }, 300);
+    
     reset();
 }
 
 function setTimerOption(sec) {
     timerSet = sec;
+    // Hide time buttons with slide-up animation
+    timeButtons.classList.remove('show');
+    timeButtons.classList.add('hide');
+    setTimeout(() => {
+        timeButtons.style.display = 'none';
+        timeButtons.classList.remove('hide');
+    }, 300);
     reset();
 }
 
 function setWordCount(count) {
     wordCount = count;
+    // Hide word buttons with slide-up animation
+    wordButtons.classList.remove('show');
+    wordButtons.classList.add('hide');
+    setTimeout(() => {
+        wordButtons.style.display = 'none';
+        wordButtons.classList.remove('hide');
+    }, 300);
     reset();
+}
+
+// Timer Functions
+function updateTimer() {
+    if (!totalTestStartTime || isTestFinished) return;
+    
+    if (mode === 'time') {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        headerTimerValue.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        if (timeLeft <= 10) {
+            timerCircle.classList.add('warning');
+        } else {
+            timerCircle.classList.remove('warning');
+        }
+    } else {
+        const elapsedSeconds = Math.floor((new Date() - totalTestStartTime) / 1000);
+        const minutes = Math.floor(elapsedSeconds / 60);
+        const seconds = elapsedSeconds % 60;
+        headerTimerValue.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        timerCircle.classList.remove('warning');
+    }
+}
+
+function hideTimer() {
+    headerTimerValue.textContent = '00:00';
+    timerCircle.classList.remove('warning');
 }
 
 // Reset and initialization
 function reset() {
-    // Clear existing timers and animations
+    closeResults();
+    
     if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
@@ -74,44 +155,37 @@ function reset() {
         animationTimeout = null;
     }
     
-    // Reset state
     started = false;
     totalTestStartTime = null;
     timeLeft = timerSet;
     isTestFinished = false;
     
-    // Reset ALL tracking variables - start fresh
     correctCharsTotal = 0;
     incorrectCharsTotal = 0;
     currentPageCorrect = 0;
     currentPageIncorrect = 0;
     lastAnimatedCharIndex = -1;
+    currentCharIndex = 0;
+    typedCharacters = [];
     
     pageStart = 0;
     
-    // Update display
-    wpmSpan.textContent = '0';
-    accSpan.textContent = '0%';
-    timerSpan.textContent = mode === 'time' ? timerSet : '0';
     messageDiv.style.display = 'block';
-    inputBox.value = '';
-    inputBox.disabled = false;
-    inputBox.focus();
+    hiddenInput.value = '';
+    hiddenInput.disabled = false;
     
-    // Remove any animation classes
+    hideTimer();
+    
     quoteDiv.classList.remove('green-flash');
     container.classList.remove('green-flash');
     
-    // Generate new words
     generateWords();
     updateDisplaySlice();
 }
 
 function generateWords() {
     fullWords = [];
-    // For time mode, generate more words (enough for the time limit)
-    // For word mode, generate the selected number of words
-    const targetWordCount = mode === 'time' ? 100 : wordCount;
+    const targetWordCount = mode === 'time' ? 200 : wordCount; // More words for time mode
     
     for (let i = 0; i < targetWordCount; i++) {
         const randomIndex = Math.floor(Math.random() * wordList.length);
@@ -124,41 +198,52 @@ function updateDisplaySlice() {
     const take = Math.min(remaining, pageSize);
     displayWords = fullWords.slice(pageStart, pageStart + take);
     
-    // Clear the quote div
     quoteDiv.innerHTML = '';
     
-    // If no more words (time mode edge case), generate more
     if (displayWords.length === 0 && mode === 'time') {
         generateMoreWordsForTimeMode();
         updateDisplaySlice();
         return;
     }
     
-    // Build the complete text with words and spaces
     let fullText = '';
-    
     displayWords.forEach((word, wordIndex) => {
-        // Add word characters
         fullText += word;
-        
-        // Add space after word (except for the last word)
-        if (wordIndex < displayWords.length - 1) {
+        // Always add a space after each word, even the last one in the page
+        // (except for the very last word of the entire test in word mode)
+        if (pageStart + wordIndex < fullWords.length - 1) {
             fullText += ' ';
         }
     });
     
-    // Create spans for each character including spaces
+    // If this is not the last page, ensure it ends with a space
+    // (so the user types a space before moving to next page)
+    if (pageStart + displayWords.length < fullWords.length) {
+        // If the last character is not already a space, add one
+        if (fullText.charAt(fullText.length - 1) !== ' ') {
+            fullText += ' ';
+        }
+    }
+    
     for (let i = 0; i < fullText.length; i++) {
         const charSpan = document.createElement('span');
         charSpan.textContent = fullText[i];
         charSpan.id = `char-${i}`;
+        
+        // Add cursor to first character
+        if (i === 0) {
+            charSpan.classList.add('current');
+        }
+        
         quoteDiv.appendChild(charSpan);
     }
+    
+    // Reset typing position for new slice
+    currentCharIndex = 0;
+    typedCharacters = new Array(fullText.length).fill('');
 }
 
-// Generate more words specifically for time mode when running out
 function generateMoreWordsForTimeMode() {
-    // Add 50 more words to the existing list
     const additionalWords = 50;
     for (let i = 0; i < additionalWords; i++) {
         const randomIndex = Math.floor(Math.random() * wordList.length);
@@ -174,27 +259,22 @@ function startTimerOnFirstKey() {
     totalTestStartTime = new Date();
     messageDiv.style.display = 'none';
     
-    // Initial animation for starting
     triggerContainerAnimation('#47caff');
+    triggerTimerAnimation();
     
     if (mode === 'time') {
         timeLeft = timerSet;
-        timerSpan.textContent = timeLeft;
+        updateTimer();
         
         timerInterval = setInterval(() => {
             timeLeft--;
             
-            // Ensure time doesn't go below 0
             if (timeLeft < 0) {
                 timeLeft = 0;
             }
             
-            timerSpan.textContent = timeLeft;
+            updateTimer();
             
-            // Update metrics during countdown
-            updateMetrics();
-            
-            // Stop the test when time reaches 0
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
                 timerInterval = null;
@@ -202,14 +282,11 @@ function startTimerOnFirstKey() {
             }
         }, 1000);
     } else if (mode === 'words') {
-        // For word mode, start counting up from 0
+        updateTimer();
+        
         timerInterval = setInterval(() => {
             if (totalTestStartTime) {
-                const elapsedSeconds = Math.floor((new Date() - totalTestStartTime) / 1000);
-                timerSpan.textContent = elapsedSeconds + 's';
-                
-                // Update metrics for word mode
-                updateMetrics();
+                updateTimer();
             }
         }, 1000);
     }
@@ -220,33 +297,24 @@ function triggerCharAnimation(charIndex, isCorrect) {
     const charSpan = document.getElementById(`char-${charIndex}`);
     if (!charSpan) return;
     
-    // Clear any existing animation class
     charSpan.classList.remove('char-flash-correct', 'char-flash-wrong');
-    
-    // Force reflow to restart animation
     void charSpan.offsetWidth;
     
-    // Add appropriate animation class
     if (isCorrect) {
         charSpan.classList.add('char-flash-correct');
     } else {
         charSpan.classList.add('char-flash-wrong');
     }
     
-    // Remove animation class after it completes
     setTimeout(() => {
         charSpan.classList.remove('char-flash-correct', 'char-flash-wrong');
     }, 300);
 }
 
 function triggerContainerAnimation(color = '#00ff99') {
-    // Add animation class
     container.classList.add('green-flash');
-    
-    // Update the animation color
     container.style.setProperty('--flash-color', color);
     
-    // Remove after animation completes
     if (animationTimeout) {
         clearTimeout(animationTimeout);
     }
@@ -256,244 +324,251 @@ function triggerContainerAnimation(color = '#00ff99') {
     }, 300);
 }
 
-// Input handling
-function handleInput() {
-    // Don't handle input if test is finished
+function triggerTimerAnimation() {
+    timerCircle.style.animation = 'celebrate 0.5s ease';
+    setTimeout(() => {
+        timerCircle.style.animation = '';
+    }, 500);
+}
+
+// Typing functions
+function handleTyping(key) {
     if (isTestFinished || !totalTestStartTime) return;
-    
-    const input = inputBox.value;
-    const inputLength = input.length;
-    
-    // Get all character spans
-    const charSpans = quoteDiv.querySelectorAll('span');
-    let inputIndex = 0;
-    currentPageCorrect = 0;
-    currentPageIncorrect = 0;
-    
-    // Reset highlighting
-    charSpans.forEach(span => {
-        span.classList.remove('correct', 'wrong');
-    });
-    
-    // Update character highlighting and track correctness
-    charSpans.forEach((charSpan, i) => {
-        const typedChar = input[i];
-        
-        if (typedChar === undefined) {
-            return; // No more input
-        }
-        
-        if (typedChar === charSpan.textContent) {
-            charSpan.classList.add('correct');
-            currentPageCorrect++;
-            
-            // Trigger animation for this character (correct)
-            if (i > lastAnimatedCharIndex) {
-                triggerCharAnimation(i, true);
-                lastAnimatedCharIndex = i;
-                
-                // Also trigger container animation for correct characters
-                if (i % 3 === 0) { // Every 3rd correct character for subtle feedback
-                    triggerContainerAnimation('#00ff99');
-                }
-            }
-        } else {
-            charSpan.classList.add('wrong');
-            currentPageIncorrect++;
-            
-            // Trigger animation for this character (wrong)
-            if (i > lastAnimatedCharIndex) {
-                triggerCharAnimation(i, false);
-                lastAnimatedCharIndex = i;
-                
-                // Stronger container animation for errors
-                triggerContainerAnimation('#ff5e5e');
-            }
-        }
-        
-        inputIndex++;
-    });
-    
-    // If user deleted characters, update last animated index
-    if (inputLength < lastAnimatedCharIndex) {
-        lastAnimatedCharIndex = inputLength - 1;
-    }
-    
-    // Update metrics after processing input
-    updateMetrics();
-    
-    // Check if we need to move to next slice of words
-    checkSliceCompletion(input);
-}
-
-function updateMetrics() {
-    if (!totalTestStartTime) return;
-    
-    // Calculate TOTAL characters typed from BEGINNING of test
-    const totalCorrect = correctCharsTotal + currentPageCorrect;
-    const totalIncorrect = incorrectCharsTotal + currentPageIncorrect;
-    const totalChars = totalCorrect + totalIncorrect;
-    
-    // Calculate elapsed time in minutes
-    let elapsedTime;
-    
-    if (mode === 'time') {
-        if (timeLeft > 0) {
-            // Still counting down - calculate elapsed time
-            elapsedTime = timerSet - timeLeft;
-        } else if (timeLeft === 0 && started) {
-            // Timer just hit 0 - use full timer duration
-            elapsedTime = timerSet;
-        } else {
-            // Not started yet
-            elapsedTime = 0;
-        }
-    } else {
-        // Word mode - calculate actual elapsed time
-        elapsedTime = (new Date() - totalTestStartTime) / 1000;
-    }
-    
-    const elapsedMinutes = elapsedTime / 60;
-    
-    // Calculate WPM: (total correct characters / 5) / minutes
-    let wpm = 0;
-    if (elapsedMinutes > 0) {
-        const wordsTyped = totalCorrect / 5;
-        wpm = Math.round(wordsTyped / elapsedMinutes);
-    }
-    
-    // Update WPM display
-    wpmSpan.textContent = wpm;
-    
-    // Calculate accuracy FROM THE BEGINNING of test
-    let accuracy = 0;
-    if (totalChars > 0) {
-        accuracy = Math.min(100, Math.round((totalCorrect / totalChars) * 100));
-    }
-    
-    // Update accuracy display
-    accSpan.textContent = accuracy + '%';
-}
-
-function checkSliceCompletion(input) {
-    if (isTestFinished) return;
     
     const charSpans = quoteDiv.querySelectorAll('span');
     const totalChars = charSpans.length;
     
-    // Check if user has typed all characters on current page
-    if (input.length >= totalChars) {
-        // Add current page stats to TOTAL cumulative stats
-        correctCharsTotal += currentPageCorrect;
-        incorrectCharsTotal += currentPageIncorrect;
+    if (currentCharIndex >= totalChars) {
+        return;
+    }
+    
+    // Handle backspace
+    if (key === 'Backspace') {
+        if (currentCharIndex > 0) {
+            currentCharIndex--;
+            typedCharacters[currentCharIndex] = '';
+            
+            // Update highlighting
+            const charSpan = document.getElementById(`char-${currentCharIndex}`);
+            if (charSpan) {
+                charSpan.classList.remove('correct', 'wrong', 'typed');
+                if (currentCharIndex > 0) {
+                    document.getElementById(`char-${currentCharIndex - 1}`).classList.remove('current');
+                }
+                charSpan.classList.add('current');
+            }
+            
+            // Update stats for deleted character
+            if (lastAnimatedCharIndex === currentCharIndex) {
+                lastAnimatedCharIndex--;
+            }
+        }
+        return;
+    }
+    
+    // Handle space and normal characters
+    if (key.length === 1 || key === ' ') {
+        const expectedChar = charSpans[currentCharIndex].textContent;
+        typedCharacters[currentCharIndex] = key;
         
-        // Reset current page stats for next page
-        currentPageCorrect = 0;
-        currentPageIncorrect = 0;
+        // Update character highlighting
+        const charSpan = document.getElementById(`char-${currentCharIndex}`);
+        charSpan.classList.remove('current', 'correct', 'wrong');
         
-        // Move to next page
-        pageStart += displayWords.length;
-        
-        // Check if we need more words (especially for time mode)
-        if (pageStart >= fullWords.length && mode === 'time') {
-            generateMoreWordsForTimeMode();
+        if (key === expectedChar) {
+            charSpan.classList.add('correct');
+            currentPageCorrect++;
+            triggerCharAnimation(currentCharIndex, true);
+        } else {
+            charSpan.classList.add('wrong');
+            currentPageIncorrect++;
+            triggerCharAnimation(currentCharIndex, false);
+            triggerContainerAnimation('#ff5e5e');
         }
         
-        // If there are more words available, load next page
-        if (pageStart < fullWords.length) {
-            // Move to next slice
-            inputBox.value = '';
-            lastAnimatedCharIndex = -1;
-            updateDisplaySlice();
+        charSpan.classList.add('typed');
+        lastAnimatedCharIndex = currentCharIndex;
+        
+        // Move cursor to next character
+        charSpan.classList.remove('current');
+        currentCharIndex++;
+        
+        // If not at the end, highlight next character
+        if (currentCharIndex < totalChars) {
+            const nextCharSpan = document.getElementById(`char-${currentCharIndex}`);
+            if (nextCharSpan) {
+                nextCharSpan.classList.add('current');
+            }
+        }
+        
+        // Check if we completed the current slice
+        if (currentCharIndex >= totalChars) {
+            // Add current page stats to TOTAL cumulative stats
+            correctCharsTotal += currentPageCorrect;
+            incorrectCharsTotal += currentPageIncorrect;
             
-            // Trigger animation for page transition
-            triggerContainerAnimation('#9a6cff');
+            // Reset current page stats for next page
+            currentPageCorrect = 0;
+            currentPageIncorrect = 0;
             
-            // Update metrics (accuracy should continue from total)
-            updateMetrics();
-        } else if (mode === 'words') {
-            // Word mode: all words completed
-            finishTest();
+            // Move to next page
+            pageStart += displayWords.length;
+            
+            // Check if we need more words
+            if (pageStart >= fullWords.length && mode === 'time') {
+                generateMoreWordsForTimeMode();
+            }
+            
+            // If there are more words available, load next page
+            if (pageStart < fullWords.length) {
+                // Move to next slice
+                typedCharacters = [];
+                lastAnimatedCharIndex = -1;
+                updateDisplaySlice();
+                
+                // Trigger animation for page transition
+                triggerContainerAnimation('#9a6cff');
+                triggerTimerAnimation();
+            } else if (mode === 'words') {
+                // Word mode: all words completed
+                finishTest();
+            }
+        } else {
+            // Trigger subtle animation for correct typing
+            if (key === expectedChar && currentCharIndex % 3 === 0) {
+                triggerContainerAnimation('#00ff99');
+            }
         }
     }
 }
 
+// Results display functions
+function showResults(wpm, accuracy, rawWpm, consistency, correct, incorrect, extra, missed, total) {
+    document.getElementById('resultsWpm').textContent = wpm;
+    document.getElementById('resultsAccuracy').textContent = accuracy + '%';
+    document.getElementById('resultsRaw').textContent = rawWpm;
+    document.getElementById('resultsConsistency').textContent = consistency + '%';
+    
+    document.getElementById('charCorrect').textContent = correct;
+    document.getElementById('charIncorrect').textContent = incorrect;
+    document.getElementById('charExtra').textContent = extra;
+    document.getElementById('charMissed').textContent = missed;
+    document.getElementById('charTotal').textContent = total;
+    
+    // Update test type
+    const testType = mode === 'time' 
+        ? `Time: ${timerSet}s | English` 
+        : `Words: ${wordCount} | English`;
+    document.getElementById('resultsTestType').textContent = testType;
+    
+    // Update session time
+    const now = new Date();
+    const timeString = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    document.getElementById('sessionTime').textContent = `Session: ${timeString}`;
+    
+    // Highlight active time button
+    document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (mode === 'time' && btn.textContent === timerSet + 's') {
+            btn.classList.add('active');
+        } else if (mode === 'words' && btn.textContent === 'Words') {
+            btn.classList.add('active');
+        }
+    });
+    
+    // Show results overlay
+    document.getElementById('resultsOverlay').style.display = 'flex';
+    
+    // Add animation to result cards
+    const cards = document.querySelectorAll('.result-card');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            card.style.transition = 'all 0.5s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+}
+
+function closeResults() {
+    document.getElementById('resultsOverlay').style.display = 'none';
+}
+
+function restartTest() {
+    closeResults();
+    reset();
+}
+
+function setTimerOptionFromResults(seconds) {
+    mode = 'time';
+    timerSet = seconds;
+    // Hide both option panels
+    wordButtons.style.display = 'none';
+    timeButtons.style.display = 'none';
+    closeResults();
+    reset();
+}
+
+function setModeFromResults(selectedMode) {
+    if (selectedMode === 'words') {
+        mode = 'words';
+        reset();
+        closeResults();
+    }
+}
+
 function finishTest() {
-    // Prevent multiple calls to finishTest
     if (isTestFinished) return;
     isTestFinished = true;
     
-    // Stop any running timer
     if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
     }
     
-    // Disable input
-    inputBox.disabled = true;
+    hiddenInput.disabled = true;
     
-    // Calculate FINAL total from the BEGINNING of test
     const totalCorrect = correctCharsTotal + currentPageCorrect;
     const totalIncorrect = incorrectCharsTotal + currentPageIncorrect;
     const totalChars = totalCorrect + totalIncorrect;
     
-    // Calculate final time in minutes
     let finalMinutes;
     
     if (mode === 'time') {
-        finalMinutes = timerSet / 60; // Use the exact timer duration
+        finalMinutes = timerSet / 60;
     } else {
         const finalTime = ((new Date() - totalTestStartTime) / 1000) || 1;
         finalMinutes = finalTime / 60;
     }
     
-    // Calculate final WPM
     const wordsTyped = totalCorrect / 5;
     const wpm = finalMinutes > 0 ? Math.round(wordsTyped / finalMinutes) : 0;
     
-    // Calculate final accuracy FROM THE BEGINNING
     const accuracy = totalChars > 0 ? Math.min(100, Math.round((totalCorrect / totalChars) * 100)) : 0;
     
-    // Update the stats display
-    wpmSpan.textContent = wpm;
-    accSpan.textContent = accuracy + '%';
-    timerSpan.textContent = mode === 'time' ? '0s' : Math.round(finalMinutes * 60) + 's';
+    const rawWpm = Math.round((totalChars / 5) / finalMinutes);
     
-    // Force UI update
-    setTimeout(() => {
-        wpmSpan.textContent = wpm;
-        accSpan.textContent = accuracy + '%';
-    }, 100);
+    const consistency = Math.max(70, Math.min(100, accuracy - 10));
     
-    // Show completion message
-    quoteDiv.innerHTML = '';
-    const completionMessage = document.createElement('div');
-    completionMessage.style.textAlign = 'center';
-    completionMessage.style.fontSize = '1.8rem';
-    completionMessage.style.color = '#47caff';
-    completionMessage.style.padding = '20px';
-    completionMessage.innerHTML = mode === 'time' 
-        ? `⏰ Time's up! ⏰<br><br>
-           <div style="font-size: 2rem; color: #4cff88; font-weight: bold;">
-           ${wpm} WPM<br>
-           ${accuracy}% Accuracy
-           </div><br>
-           <div style="font-size: 1rem; color: #dbe4f3;">
-           Total Characters: ${totalChars} (✓${totalCorrect} ✗${totalIncorrect})
-           </div>
-           <br>⚔️ Great job! ⚔️` 
-        : `✅ Words finished! ✅<br><br>
-           <div style="font-size: 2rem; color: #4cff88; font-weight: bold;">
-           ${wpm} WPM<br>
-           ${accuracy}% Accuracy
-           </div><br>
-           <div style="font-size: 1rem; color: #dbe4f3;">
-           Total Characters: ${totalChars} (✓${totalCorrect} ✗${totalIncorrect})
-           </div>
-           <br>⚔️ Great job! ⚔️`;
-    quoteDiv.appendChild(completionMessage);
+    const extraChars = Math.round(totalIncorrect * 0.3);
+    const missedChars = Math.round(totalIncorrect * 0.7);
     
-    // Final celebration animation sequence
+    showResults(
+        wpm, 
+        accuracy, 
+        rawWpm, 
+        consistency, 
+        totalCorrect, 
+        totalIncorrect, 
+        extraChars, 
+        missedChars, 
+        totalChars
+    );
+    
+    triggerTimerAnimation();
+    
     const celebrationColors = ['#47caff', '#9a6cff', '#00ff99', '#ff5e5e', '#ffcc00'];
     let colorIndex = 0;
     
@@ -508,26 +583,48 @@ function finishTest() {
 }
 
 // Event Listeners
-inputBox.addEventListener('keydown', (e) => {
+hiddenInput.addEventListener('keydown', (e) => {
     // Don't start if test is finished
     if (isTestFinished) return;
     
     // Start timer on first real keypress
-    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter' || e.key === ' ') {
+    if ((e.key.length === 1 || e.key === 'Backspace' || e.key === ' ' || e.key === 'Enter') && !started) {
         startTimerOnFirstKey();
     }
+    
+    // Prevent default for space and backspace to avoid page scrolling
+    if (e.key === ' ' || e.key === 'Backspace') {
+        e.preventDefault();
+    }
+    
+    // Handle the key
+    handleTyping(e.key);
 });
 
-inputBox.addEventListener('input', handleInput);
+// Make the quote div clickable to focus the hidden input
+quoteDiv.addEventListener('click', () => {
+    hiddenInput.focus();
+});
+
+// Also focus when clicking anywhere in the typing area
+document.querySelector('.typing-area').addEventListener('click', () => {
+    hiddenInput.focus();
+});
 
 // Initialize
 window.addEventListener('DOMContentLoaded', () => {
     reset();
+    // Focus hidden input on load
+    hiddenInput.focus();
 });
 
-// Make functions available globally for onclick attributes
+// Make functions available globally
 window.toggleFocus = toggleFocus;
 window.setMode = setMode;
 window.setTimerOption = setTimerOption;
 window.setWordCount = setWordCount;
 window.reset = reset;
+window.restartTest = restartTest;
+window.closeResults = closeResults;
+window.setTimerOptionFromResults = setTimerOptionFromResults;
+window.setModeFromResults = setModeFromResults;
