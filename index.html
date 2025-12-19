@@ -16,8 +16,18 @@
             <div id="modeButtons">
                 <button onclick="setMode('words')">Word Mode</button>
                 <button onclick="setMode('time')">Timer Mode</button>
-                <button id="focusButton" onclick="toggleFocus()">Focus Mode</button>
                 <button id="restartBtn" onclick="reset()">Restart</button>
+                <div class="theme-selector">
+                    <select id="themeSelect" onchange="changeTheme(this.value)">
+                        <option value="dark">🌙 Dark</option>
+                        <option value="light">☀️ Light</option>
+                        <option value="cyberpunk">🌌 Cyberpunk</option>
+                        <option value="monochrome">⚫ Monochrome</option>
+                        <option value="ocean">🌊 Ocean</option>
+                        <option value="forest">🌳 Forest</option>
+                        <option value="sunset">🌅 Sunset</option>
+                    </select>
+                </div>
             </div>
             
             <div class="header-timer">
@@ -44,12 +54,16 @@
         
         <!-- Typing Area -->
         <div class="typing-area">
+            <div class="start-indicator" id="startIndicator">
+                <div class="pulse-dot"></div>
+                <span>Start typing to begin...</span>
+            </div>
             <div id="quote"></div>
             <!-- Hidden input for capturing keyboard events -->
-            <input id="hiddenInput" type="text" style="position: absolute; opacity: 0; height: 0; width: 0; pointer-events: none;" />
+            <input id="hiddenInput" type="text" autofocus style="position: absolute; opacity: 0; height: 0; width: 0; pointer-events: none;" />
         </div>
 
-        <div id="message">Click on the text and start typing to begin the test. Tip: choose Word Mode or Timer Mode.</div>
+        <div id="message">The text area is always ready. Just start typing! Tip: choose Word Mode or Timer Mode.</div>
     </div>
 
     <!-- Results Overlay -->

@@ -14,6 +14,7 @@ let timerInterval = null;
 let started = false;
 let totalTestStartTime = null;
 let isTestFinished = false;
+let currentTheme = 'dark';
 
 // Track typing stats from the BEGINNING of the test
 let correctCharsTotal = 0;
@@ -34,21 +35,87 @@ const quoteDiv = document.getElementById("quote");
 const messageDiv = document.getElementById("message");
 const wordButtons = document.getElementById('wordButtons');
 const timeButtons = document.getElementById('timeButtons');
-const focusBtn = document.getElementById('focusButton');
 const container = document.getElementById('container');
 const hiddenInput = document.getElementById('hiddenInput');
+const themeSelect = document.getElementById('themeSelect');
+const resultsOverlay = document.getElementById('resultsOverlay');
+const startIndicator = document.getElementById('startIndicator');
 
 // Header Timer Elements
 const timerCircle = document.querySelector('.header-timer-circle');
 const headerTimerValue = document.getElementById('headerTimerValue');
 
-// Mode Functions
-function toggleFocus() {
-    document.body.classList.toggle('focus-mode');
-    container.classList.toggle('focus-mode');
-    focusBtn.textContent = container.classList.contains('focus-mode') ? 'Exit Focus' : 'Focus Mode';
+// Theme Functions
+function changeTheme(theme) {
+    // Remove all theme classes from body
+    document.body.classList.remove(
+        'dark-theme',
+        'light-theme', 
+        'cyberpunk-theme',
+        'monochrome-theme',
+        'ocean-theme',
+        'forest-theme',
+        'sunset-theme'
+    );
+    
+    // Remove all theme classes from results overlay
+    resultsOverlay.classList.remove(
+        'dark-theme',
+        'light-theme', 
+        'cyberpunk-theme',
+        'monochrome-theme',
+        'ocean-theme',
+        'forest-theme',
+        'sunset-theme'
+    );
+    
+    // Add selected theme class to both
+    document.body.classList.add(theme + '-theme');
+    resultsOverlay.classList.add(theme + '-theme');
+    currentTheme = theme;
+    
+    // Save to localStorage
+    localStorage.setItem('typeMasterTheme', theme);
+    
+    // Update select value
+    themeSelect.value = theme;
+    
+    // Trigger subtle animation
+    triggerContainerAnimation('#9a6cff');
 }
 
+function loadSavedTheme() {
+    const savedTheme = localStorage.getItem('typeMasterTheme');
+    if (savedTheme) {
+        changeTheme(savedTheme);
+    } else {
+        // Set default dark theme
+        changeTheme('dark');
+    }
+}
+
+// Theme keyboard shortcut
+document.addEventListener('keydown', (e) => {
+    // Ctrl/Cmd + T to cycle through themes
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't' && !e.shiftKey) {
+        e.preventDefault();
+        const themes = ['dark', 'light', 'cyberpunk', 'monochrome', 'ocean', 'forest', 'sunset'];
+        const currentIndex = themes.indexOf(currentTheme);
+        const nextIndex = (currentIndex + 1) % themes.length;
+        changeTheme(themes[nextIndex]);
+    }
+    
+    // Ctrl/Cmd + Shift + T to cycle backwards
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't' && e.shiftKey) {
+        e.preventDefault();
+        const themes = ['dark', 'light', 'cyberpunk', 'monochrome', 'ocean', 'forest', 'sunset'];
+        const currentIndex = themes.indexOf(currentTheme);
+        const prevIndex = (currentIndex - 1 + themes.length) % themes.length;
+        changeTheme(themes[prevIndex]);
+    }
+});
+
+// Mode Functions
 function setMode(selected) {
     mode = selected;
     
@@ -174,6 +241,9 @@ function reset() {
     hiddenInput.value = '';
     hiddenInput.disabled = false;
     
+    // Show start indicator
+    startIndicator.style.display = 'flex';
+    
     hideTimer();
     
     quoteDiv.classList.remove('green-flash');
@@ -181,6 +251,11 @@ function reset() {
     
     generateWords();
     updateDisplaySlice();
+    
+    // Focus the input immediately after reset
+    setTimeout(() => {
+        hiddenInput.focus();
+    }, 10);
 }
 
 function generateWords() {
@@ -258,6 +333,9 @@ function startTimerOnFirstKey() {
     started = true;
     totalTestStartTime = new Date();
     messageDiv.style.display = 'none';
+    
+    // Hide start indicator
+    startIndicator.style.display = 'none';
     
     triggerContainerAnimation('#47caff');
     triggerTimerAnimation();
@@ -476,8 +554,20 @@ function showResults(wpm, accuracy, rawWpm, consistency, correct, incorrect, ext
         }
     });
     
+    // Make sure results overlay has current theme
+    resultsOverlay.classList.remove(
+        'dark-theme',
+        'light-theme', 
+        'cyberpunk-theme',
+        'monochrome-theme',
+        'ocean-theme',
+        'forest-theme',
+        'sunset-theme'
+    );
+    resultsOverlay.classList.add(currentTheme + '-theme');
+    
     // Show results overlay
-    document.getElementById('resultsOverlay').style.display = 'flex';
+    resultsOverlay.style.display = 'flex';
     
     // Add animation to result cards
     const cards = document.querySelectorAll('.result-card');
@@ -493,7 +583,11 @@ function showResults(wpm, accuracy, rawWpm, consistency, correct, incorrect, ext
 }
 
 function closeResults() {
-    document.getElementById('resultsOverlay').style.display = 'none';
+    resultsOverlay.style.display = 'none';
+    // Refocus input after closing results
+    setTimeout(() => {
+        hiddenInput.focus();
+    }, 10);
 }
 
 function restartTest() {
@@ -601,25 +695,51 @@ hiddenInput.addEventListener('keydown', (e) => {
     handleTyping(e.key);
 });
 
-// Make the quote div clickable to focus the hidden input
-quoteDiv.addEventListener('click', () => {
+// Keep input focused when clicking anywhere on the page
+document.addEventListener('click', (e) => {
+    // Don't refocus if clicking on a button or select
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT' || 
+        e.target.closest('button') || e.target.closest('select')) {
+        return;
+    }
+    
+    // Don't refocus if results are open
+    if (resultsOverlay.style.display === 'flex') {
+        return;
+    }
+    
+    // Focus the hidden input
     hiddenInput.focus();
 });
 
-// Also focus when clicking anywhere in the typing area
-document.querySelector('.typing-area').addEventListener('click', () => {
-    hiddenInput.focus();
+// Also refocus when pressing any key
+document.addEventListener('keydown', (e) => {
+    // Don't refocus if results are open
+    if (resultsOverlay.style.display === 'flex') {
+        return;
+    }
+    
+    // Don't refocus if it's a control key combination
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+    }
+    
+    // Focus the hidden input if it's not already focused and it's a typing key
+    if (document.activeElement !== hiddenInput && 
+        (e.key.length === 1 || e.key === ' ' || e.key === 'Backspace' || e.key === 'Enter')) {
+        hiddenInput.focus();
+    }
 });
 
 // Initialize
 window.addEventListener('DOMContentLoaded', () => {
     reset();
+    loadSavedTheme();
     // Focus hidden input on load
     hiddenInput.focus();
 });
 
 // Make functions available globally
-window.toggleFocus = toggleFocus;
 window.setMode = setMode;
 window.setTimerOption = setTimerOption;
 window.setWordCount = setWordCount;
@@ -628,3 +748,4 @@ window.restartTest = restartTest;
 window.closeResults = closeResults;
 window.setTimerOptionFromResults = setTimerOptionFromResults;
 window.setModeFromResults = setModeFromResults;
+window.changeTheme = changeTheme;
